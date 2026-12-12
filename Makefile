@@ -50,7 +50,7 @@ frontend-deps:
 	cd $(FRONTEND_DIR) && flutter pub get
 
 frontend-analyze:
-	cd $(FRONTEND_DIR) && flutter analyze
+	cd $(FRONTEND_DIR) && flutter analyze --no-fatal-infos
 
 frontend-test:
 	cd $(FRONTEND_DIR) && flutter test

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'models/computer.dart';
 import 'screens/computers_screen.dart';
 import 'theme.dart';
 

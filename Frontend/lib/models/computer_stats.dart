@@ -20,7 +20,7 @@ class ComputerStats {
   double get ramFraction => _fraction(ramUsed, ramTotal);
 
   static double _fraction(double used, double total) {
-    if (total <= 0) return 0;
+    if (!used.isFinite || !total.isFinite || total <= 0) return 0;
     return (used / total).clamp(0.0, 1.0);
   }
 
@@ -29,16 +29,19 @@ class ComputerStats {
     final ram = _map(json['RAM_INFO']);
     final gpu = _map(json['GPU_INFO']);
 
-    final gpuUsageValue = _number(
-      gpu['GpuVramUsed']
-    ) / _number(gpu['GpuVramTotal'] );
+    final rawCpu = _number(cpu['CpuTotal']);
+    final safeCpuUsage = rawCpu.isFinite ? (rawCpu / 100).clamp(0.0, 1.0) : 0.0;
+    final gpuUsageValue = _fraction(
+      _number(gpu['GpuVramUsed']),
+      _number(gpu['GpuVramTotal']),
+    );
 
     return ComputerStats(
-      cpuUsage: (_number(cpu['CpuTotal']) / 100).clamp(0.0, 1.0),
+      cpuUsage: safeCpuUsage,
       cpuTemperature: _nullableNumber(cpu['TempCurrent']),
       ramUsed: _number(ram['RamUsed']),
       ramTotal: _number(ram['RamTotal']),
-      gpuUsage: (gpuUsageValue).clamp(0.0, 1.0),
+      gpuUsage: gpuUsageValue,
       gpuTemperature: _number(gpu['GpuTemp']),
       gpuPower: _nullableNumber(gpu['GpuWatts']),
     );

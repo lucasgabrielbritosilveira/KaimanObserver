@@ -20,7 +20,6 @@ class _ComputersScreenState extends State<ComputersScreen> {
   final ComputerStorage _storage = ComputerStorage();
   bool _loading = true;
 
-
   @override
   void initState() {
     super.initState();
@@ -32,15 +31,16 @@ class _ComputersScreenState extends State<ComputersScreen> {
 
     if (!mounted) return;
 
+    for (final computer in computers) {
+      _createService(computer);
+    }
+
     setState(() {
       _computers = computers;
       _loading = false;
     });
-
-    for (final computer in _computers) {
-      _createService(computer);
-    }
   }
+
   void _createService(Computer computer) {
     final service = WebSocketService(computer);
     _services[computer.id] = service;
@@ -53,20 +53,20 @@ class _ComputersScreenState extends State<ComputersScreen> {
     );
     if (computer == null || !mounted) return;
 
+    _createService(computer);
+
     setState(() {
       _computers.add(computer);
     });
 
     await _storage.save(_computers);
-
-    _createService(computer);
   }
 
   Future<void> _openComputer(Computer computer) async {
     final service = _services[computer.id];
     if (service == null) return;
 
-    final updated = await Navigator.of(context).push<Computer>(
+    final result = await Navigator.of(context).push<ComputerDetailsResult>(
       MaterialPageRoute(
         builder: (_) => ComputerDetailsScreen(
           computer: computer,
@@ -75,24 +75,32 @@ class _ComputersScreenState extends State<ComputersScreen> {
       ),
     );
 
-    if (updated == null || !mounted) return;
+    if (result == null || !mounted) return;
 
     final oldService = _services.remove(computer.id);
     oldService?.dispose();
 
-    setState(() {
-      final index = _computers.indexWhere(
-            (item) => item.id == computer.id,
-      );
+    if (result.deleted) {
+      setState(() {
+        _computers.removeWhere((item) => item.id == computer.id);
+      });
+      await _storage.save(_computers);
+      return;
+    }
 
+    final updated = result.computer;
+    if (updated == null) return;
+
+    _createService(updated);
+
+    setState(() {
+      final index = _computers.indexWhere((item) => item.id == computer.id);
       if (index != -1) {
         _computers[index] = updated;
       }
     });
 
     await _storage.save(_computers);
-
-    _createService(updated);
   }
 
   @override
@@ -123,23 +131,63 @@ class _ComputersScreenState extends State<ComputersScreen> {
           ),
         ],
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(12, 14, 12, 100),
-        itemCount: _computers.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, index) {
-          final computer = _computers[index];
-          return ComputerCard(
-            computer: computer,
-            service: _services[computer.id]!,
-            onTap: () => _openComputer(computer),
-          );
-        },
-      ),
+      body: _buildBody(context),
       floatingActionButton: FloatingActionButton(
         onPressed: _addComputer,
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_computers.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.desktop_windows_outlined,
+                size: 64,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Nenhum computador cadastrado',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Toque no botão + para adicionar um PC Linux rodando o backend na rede local.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 100),
+      itemCount: _computers.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        final computer = _computers[index];
+        return ComputerCard(
+          computer: computer,
+          service: _services[computer.id]!,
+          onTap: () => _openComputer(computer),
+        );
+      },
     );
   }
 }

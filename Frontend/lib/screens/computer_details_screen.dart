@@ -6,6 +6,14 @@ import '../services/websocket_service.dart';
 import 'computer_form_screen.dart';
 import 'widgets/stat_gauge.dart';
 
+class ComputerDetailsResult {
+  const ComputerDetailsResult.updated(this.computer) : deleted = false;
+  const ComputerDetailsResult.deleted() : computer = null, deleted = true;
+
+  final Computer? computer;
+  final bool deleted;
+}
+
 class ComputerDetailsScreen extends StatelessWidget {
   const ComputerDetailsScreen({
     super.key,
@@ -16,6 +24,38 @@ class ComputerDetailsScreen extends StatelessWidget {
   final Computer computer;
   final WebSocketService service;
 
+  Future<void> _editComputer(BuildContext context) async {
+    final updated = await Navigator.of(context).push<Computer>(
+      MaterialPageRoute(builder: (_) => ComputerFormScreen(computer: computer)),
+    );
+    if (context.mounted && updated != null) {
+      Navigator.of(context).pop(ComputerDetailsResult.updated(updated));
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remover computador'),
+        content: Text('Deseja remover "${computer.name}" da lista?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (context.mounted && confirmed == true) {
+      Navigator.of(context).pop(const ComputerDetailsResult.deleted());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -23,25 +63,24 @@ class ComputerDetailsScreen extends StatelessWidget {
       builder: (context, _) {
         final stats = service.stats;
         final online = service.isOnline && stats != null;
+        final connecting = service.status == ComputerConnectionStatus.connecting;
 
         return Scaffold(
-
           appBar: AppBar(
             leading: BackButton(onPressed: () => Navigator.of(context).pop()),
             title: Text(computer.name),
             actions: [
               PopupMenuButton<String>(
                 onSelected: (value) async {
-                  if (value != 'edit') return;
-                  final updated = await Navigator.of(context).push<Computer>(
-                    MaterialPageRoute(builder: (_) => ComputerFormScreen(computer: computer)),
-                  );
-                  if (context.mounted && updated != null) {
-                    Navigator.of(context).pop(updated);
+                  if (value == 'edit') {
+                    await _editComputer(context);
+                  } else if (value == 'delete') {
+                    await _confirmDelete(context);
                   }
                 },
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'edit', child: Text('Editar computador')),
+                  PopupMenuItem(value: 'delete', child: Text('Remover computador')),
                 ],
               ),
             ],
@@ -52,14 +91,8 @@ class ComputerDetailsScreen extends StatelessWidget {
               _ComputerHeader(
                 computer: computer,
                 online: online,
-                onEdit: () async {
-                  final updated = await Navigator.of(context).push<Computer>(
-                    MaterialPageRoute(builder: (_) => ComputerFormScreen(computer: computer)),
-                  );
-                  if (context.mounted && updated != null) {
-                    Navigator.of(context).pop(updated);
-                  }
-                },
+                connecting: connecting,
+                onEdit: () => _editComputer(context),
               ),
               const SizedBox(height: 10),
               if (online)
@@ -101,7 +134,10 @@ class ComputerDetailsScreen extends StatelessWidget {
         gauge: StatGauge(value: stats.gpuUsage, label: 'VRAM', size: 82),
         metrics: [
           _Metric('Temperatura', '${stats.gpuTemperature.toStringAsFixed(1)}°C'),
-          _Metric('Power', stats.gpuPower == null ? '--' : '${stats.gpuPower!.toStringAsFixed(1)} W'),
+          _Metric(
+            'Power',
+            stats.gpuPower == null ? '--' : '${stats.gpuPower!.toStringAsFixed(1)} W',
+          ),
         ],
       ),
     ];
@@ -112,33 +148,67 @@ class ComputerDetailsScreen extends StatelessWidget {
 }
 
 class _ComputerHeader extends StatelessWidget {
-  const _ComputerHeader({required this.computer, required this.online, required this.onEdit});
+  const _ComputerHeader({
+    required this.computer,
+    required this.online,
+    required this.connecting,
+    required this.onEdit,
+  });
+
   final Computer computer;
   final bool online;
+  final bool connecting;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final color = online ? const Color(0xFF4A896C) : const Color(0xFFD85C5C);
+    final color = online
+        ? const Color(0xFF4A896C)
+        : connecting
+            ? const Color(0xFF9A6A16)
+            : const Color(0xFFD85C5C);
+    final label = online
+        ? 'Online'
+        : connecting
+            ? 'Conectando...'
+            : 'Offline';
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
         child: Row(
           children: [
-            Icon(Icons.desktop_windows_outlined, size: 42, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              Icons.desktop_windows_outlined,
+              size: 42,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(computer.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  Text(computer.endpoint, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  Text(
+                    computer.name,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    computer.endpoint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 7),
                   Row(
                     children: [
-                      Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                      ),
                       const SizedBox(width: 7),
-                      Text(online ? 'Online' : 'Offline', style: TextStyle(fontSize: 12, color: color)),
+                      Text(label, style: TextStyle(fontSize: 12, color: color)),
                     ],
                   ),
                 ],
@@ -156,7 +226,13 @@ class _ComputerHeader extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.icon, required this.title, required this.gauge, required this.metrics});
+  const _ModuleCard({
+    required this.icon,
+    required this.title,
+    required this.gauge,
+    required this.metrics,
+  });
+
   final IconData icon;
   final String title;
   final Widget gauge;
@@ -173,8 +249,12 @@ class _ModuleCard extends StatelessWidget {
               children: [
                 Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 10),
-                Expanded(child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                const Icon(Icons.keyboard_arrow_down, size: 20),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 7),
@@ -191,9 +271,23 @@ class _ModuleCard extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Flexible(child: Text(metric.label, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                              Flexible(
+                                child: Text(
+                                  metric.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
                               const SizedBox(width: 12),
-                              Text(metric.value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                              Text(
+                                metric.value,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -228,19 +322,34 @@ class _OfflinePanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 30, 20, 20),
         child: Column(
           children: [
-            Icon(Icons.desktop_access_disabled_outlined, size: 72, color: Theme.of(context).colorScheme.outline),
+            Icon(
+              Icons.desktop_access_disabled_outlined,
+              size: 72,
+              color: Theme.of(context).colorScheme.outline,
+            ),
             const SizedBox(height: 14),
-            const Text('Computador offline', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const Text(
+              'Computador offline',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             Text(
-              connecting ? 'Verificando a conexão...' : 'O computador não respondeu à última tentativa.',
+              connecting
+                  ? 'Verificando a conexão...'
+                  : 'O computador não respondeu à última tentativa.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 22),
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('Possíveis causas', style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.primary)),
+              child: Text(
+                'Possíveis causas',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
             ),
             const SizedBox(height: 7),
             const Align(

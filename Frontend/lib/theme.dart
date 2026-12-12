@@ -11,13 +11,13 @@ ThemeData buildKaimanTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: const Color(0xFFF9F9FF),
-    appBarTheme: AppBarTheme(
-      backgroundColor: const Color(0xFFD9E5FF),
-      foregroundColor: const Color(0xFF123A78),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Color(0xFFD9E5FF),
+      foregroundColor: Color(0xFF123A78),
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: const TextStyle(
+      titleTextStyle: TextStyle(
         fontSize: 22,
         fontWeight: FontWeight.w500,
         color: Color(0xFF173D78),

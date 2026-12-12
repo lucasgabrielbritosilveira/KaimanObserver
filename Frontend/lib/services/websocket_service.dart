@@ -26,6 +26,7 @@ class WebSocketService extends ChangeNotifier {
   ComputerConnectionStatus _status = ComputerConnectionStatus.disconnected;
   ComputerStats? _stats;
   DateTime? _lastUpdate;
+  bool _disposed = false;
 
   ComputerConnectionStatus get status => _status;
   ComputerStats? get stats => _stats;
@@ -34,6 +35,7 @@ class WebSocketService extends ChangeNotifier {
 
   Future<void> connect() async {
     await _closeChannel();
+    if (_disposed) return;
 
     _stats = null;
     _lastUpdate = null;
@@ -52,14 +54,14 @@ class WebSocketService extends ChangeNotifier {
       _channel = channel;
 
       _initialTimeout = Timer(const Duration(seconds: 5), () {
-        if (!isOnline) {
+        if (!_disposed && !isOnline) {
           _setStatus(ComputerConnectionStatus.offline);
         }
       });
 
       _subscription = channel.stream.listen(
         _onMessage,
-        onError: (_, __) => _setStatus(ComputerConnectionStatus.offline),
+        onError: (_, _) => _setStatus(ComputerConnectionStatus.offline),
         onDone: () => _setStatus(ComputerConnectionStatus.offline),
         cancelOnError: false,
       );
@@ -71,6 +73,8 @@ class WebSocketService extends ChangeNotifier {
   Future<void> retry() => connect();
 
   void _onMessage(dynamic message) {
+    if (_disposed) return;
+
     try {
       final decoded = jsonDecode(message.toString());
       if (decoded is! Map) {
@@ -99,7 +103,7 @@ class WebSocketService extends ChangeNotifier {
   }
 
   void _setStatus(ComputerConnectionStatus value) {
-    if (_status == value) return;
+    if (_disposed || _status == value) return;
     _status = value;
     notifyListeners();
   }
@@ -117,6 +121,7 @@ class WebSocketService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _initialTimeout?.cancel();
     _subscription?.cancel();
     _channel?.sink.close();

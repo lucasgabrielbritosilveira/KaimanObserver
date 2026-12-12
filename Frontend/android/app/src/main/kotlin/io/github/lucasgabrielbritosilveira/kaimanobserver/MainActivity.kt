@@ -1,4 +1,4 @@
-package com.example.desktop_monitor
+package io.github.lucasgabrielbritosilveira.kaimanobserver
 
 import io.flutter.embedding.android.FlutterActivity
 

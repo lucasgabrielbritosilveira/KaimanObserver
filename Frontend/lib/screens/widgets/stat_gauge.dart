@@ -18,7 +18,7 @@ class StatGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final normalized = value.clamp(0.0, 1.0);
+    final normalized = value.isFinite ? value.clamp(0.0, 1.0) : 0.0;
     final percent = (normalized * 100).round();
 
     return SizedBox(

@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-backend:
+    name: Build Backend (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: Backend/go.mod
+          cache-dependency-path: Backend/go.sum
+
+      - name: Verify backend
+        run: |
+          make backend-vet
+          make backend-test
+
+      - name: Build and package Linux tarballs
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          make backend-build-all
+          mkdir -p release-backend
+          for arch in amd64 arm64; do
+            pkg_name="kaiman-observer-${VERSION}-linux-${arch}"
+            stage_dir="stage/${pkg_name}"
+            mkdir -p "${stage_dir}"
+            cp "dist/kaiman-observer-linux-${arch}" "${stage_dir}/kaiman-observer"
+            chmod +x "${stage_dir}/kaiman-observer"
+            cp packaging/kaiman-observer.service "${stage_dir}/"
+            cp LICENSE README.md "${stage_dir}/"
+            tar -C stage -czf "release-backend/${pkg_name}.tar.gz" "${pkg_name}"
+          done
+
+      - name: Upload backend artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-assets
+          path: release-backend/*.tar.gz
+          if-no-files-found: error
+
+  build-android:
+    name: Build Frontend (Android APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure Android release signing (optional)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > Frontend/android/app/release-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=app/release-keystore.jks\n' \
+              "$ANDROID_KEYSTORE_PASSWORD" \
+              "$ANDROID_KEY_PASSWORD" \
+              "$ANDROID_KEY_ALIAS" > Frontend/android/key.properties
+            echo "Android release signing configured."
+          else
+            echo "::warning::Android signing secrets not configured; APKs will be signed with the debug key."
+          fi
+
+      - name: Install Flutter dependencies
+        run: make frontend-deps
+
+      - name: Build release APKs (split per ABI)
+        working-directory: Frontend
+        env:
+          VERSION: ${{ github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          BUILD_NAME="${VERSION#v}"
+          flutter build apk --release --split-per-abi \
+            --build-name="${BUILD_NAME}" \
+            --build-number="${BUILD_NUMBER}"
+
+      - name: Rename APK artifacts
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir -p release-android
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            src="Frontend/build/app/outputs/flutter-apk/app-${abi}-release.apk"
+            if [ -f "$src" ]; then
+              cp "$src" "release-android/kaiman-observer-${VERSION}-android-${abi}.apk"
+            fi
+          done
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-assets
+          path: release-android/*.apk
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-android]
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: release-assets
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            ## Downloads
+
+            ### Backend (Linux)
+            - `kaiman-observer-${{ github.ref_name }}-linux-amd64.tar.gz` — PCs e servidores x86_64 (inclui unit `systemd`)
+            - `kaiman-observer-${{ github.ref_name }}-linux-arm64.tar.gz` — ARM64 / Raspberry Pi (inclui unit `systemd`)
+
+            ### App Android
+            - `kaiman-observer-${{ github.ref_name }}-android-arm64-v8a.apk` — maioria dos celulares Android modernos *(recomendado)*
+            - `kaiman-observer-${{ github.ref_name }}-android-armeabi-v7a.apk` — dispositivos Android 32-bit
+            - `kaiman-observer-${{ github.ref_name }}-android-x86_64.apk` — emuladores / tablets x86_64
+
+            Verifique a integridade dos arquivos com `sha256sum -c SHA256SUMS.txt`.
+          files: release-assets/*

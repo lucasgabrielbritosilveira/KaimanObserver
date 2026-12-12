@@ -1,0 +1,27 @@
+# Build outputs
+/dist/
+/bin/
+
+# Go binaries and test artifacts
+Backend/kaiman-observer*
+Backend/sensor_monitor
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Android signing secrets
+Frontend/android/key.properties
+*.jks
+*.keystore
+
+# Environment files
+.env
+.env.*
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*~

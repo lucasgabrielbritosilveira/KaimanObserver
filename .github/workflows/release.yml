@@ -45,7 +45,7 @@ jobs:
           done
 
       - name: Upload backend artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-assets
           path: release-backend/*.tar.gz
@@ -115,7 +115,7 @@ jobs:
           done
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-assets
           path: release-android/*.apk

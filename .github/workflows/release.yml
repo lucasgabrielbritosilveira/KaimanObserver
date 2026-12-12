@@ -145,13 +145,13 @@ jobs:
             ## Downloads
 
             ### Backend (Linux)
-            - `kaiman-observer-${{ github.ref_name }}-linux-amd64.tar.gz` — PCs e servidores x86_64 (inclui unit `systemd`)
-            - `kaiman-observer-${{ github.ref_name }}-linux-arm64.tar.gz` — ARM64 / Raspberry Pi (inclui unit `systemd`)
+            - `kaiman-observer-${{ github.ref_name }}-linux-amd64.tar.gz` — x86_64 PCs and servers (includes `systemd` unit)
+            - `kaiman-observer-${{ github.ref_name }}-linux-arm64.tar.gz` — ARM64 / Raspberry Pi (includes `systemd` unit)
 
-            ### App Android
-            - `kaiman-observer-${{ github.ref_name }}-android-arm64-v8a.apk` — maioria dos celulares Android modernos *(recomendado)*
-            - `kaiman-observer-${{ github.ref_name }}-android-armeabi-v7a.apk` — dispositivos Android 32-bit
-            - `kaiman-observer-${{ github.ref_name }}-android-x86_64.apk` — emuladores / tablets x86_64
+            ### Android App
+            - `kaiman-observer-${{ github.ref_name }}-android-arm64-v8a.apk` — most modern Android phones *(recommended)*
+            - `kaiman-observer-${{ github.ref_name }}-android-armeabi-v7a.apk` — 32-bit Android devices
+            - `kaiman-observer-${{ github.ref_name }}-android-x86_64.apk` — emulators / x86_64 devices
 
-            Verifique a integridade dos arquivos com `sha256sum -c SHA256SUMS.txt`.
+            Verify file integrity with `sha256sum -c SHA256SUMS.txt`.
           files: release-assets/*

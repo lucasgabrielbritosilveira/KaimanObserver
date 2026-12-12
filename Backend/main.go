@@ -356,19 +356,19 @@ func handleConnection(manager *Manager, w http.ResponseWriter, r *http.Request) 
 
 	conn, err := websocket.Accept(w, r, options)
 	if err != nil {
-		log.Printf("Erro ao aceitar conexão WebSocket: %v", err)
+		log.Printf("Failed to accept WebSocket connection: %v", err)
 		return
 	}
 
 	active := manager.Add(conn)
-	log.Printf("Aplicativo conectado! Consumidores ativos: %d", active)
+	log.Printf("Client connected (active clients: %d)", active)
 
 	ctx := r.Context()
 	for {
 		if _, _, err := conn.Read(ctx); err != nil {
 			remaining := manager.Remove(conn)
-			log.Printf("Aplicativo desconectou. Consumidores restantes: %d", remaining)
-			_ = conn.Close(websocket.StatusNormalClosure, "Conexão encerrada pelo client")
+			log.Printf("Client disconnected (remaining clients: %d)", remaining)
+			_ = conn.Close(websocket.StatusNormalClosure, "Connection closed by client")
 			return
 		}
 	}
@@ -390,7 +390,7 @@ func broadcastLoop(ctx context.Context, manager *Manager, collector *Collector, 
 			snapshot := collector.Collect()
 			jsonBytes, err := json.Marshal(snapshot)
 			if err != nil {
-				log.Printf("Erro ao serializar métricas: %v", err)
+				log.Printf("Failed to marshal metrics: %v", err)
 				continue
 			}
 
@@ -400,9 +400,9 @@ func broadcastLoop(ctx context.Context, manager *Manager, collector *Collector, 
 				cancel()
 
 				if err != nil {
-					log.Printf("Erro ao enviar dados para um client, removendo: %v", err)
+					log.Printf("Failed to write to client, removing: %v", err)
 					manager.Remove(client)
-					_ = client.Close(websocket.StatusGoingAway, "Erro de escrita")
+					_ = client.Close(websocket.StatusGoingAway, "Write error")
 				}
 			}
 		}
@@ -417,12 +417,12 @@ func defaultAddr() string {
 }
 
 func main() {
-	addr := flag.String("addr", defaultAddr(), "Endereço de escuta HTTP/WebSocket (ex: :8080 ou 127.0.0.1:8080)")
-	interval := flag.Duration("interval", time.Second, "Intervalo de coleta e envio de métricas")
+	addr := flag.String("addr", defaultAddr(), "HTTP/WebSocket listen address (e.g. :8080 or 127.0.0.1:8080)")
+	interval := flag.Duration("interval", time.Second, "Metrics collection and broadcast interval")
 	flag.Parse()
 
 	if *interval <= 0 {
-		log.Fatal("O intervalo deve ser maior que zero")
+		log.Fatal("Interval must be greater than zero")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -441,17 +441,17 @@ func main() {
 
 	go func() {
 		<-ctx.Done()
-		log.Println("Encerrando servidor...")
-		manager.CloseAll("Servidor encerrado")
+		log.Println("Shutting down server...")
+		manager.CloseAll("Server shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdownCtx); err != nil {
-			log.Printf("Erro no shutdown gracioso: %v", err)
+			log.Printf("Graceful shutdown error: %v", err)
 		}
 	}()
 
-	log.Printf("Kaiman Observer rodando em %s (intervalo: %s)", *addr, *interval)
+	log.Printf("Kaiman Observer listening on %s (interval: %s)", *addr, *interval)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf("Erro ao iniciar servidor: %v", err)
+		log.Fatalf("Failed to start server: %v", err)
 	}
 }

@@ -9,21 +9,21 @@ GO_LDFLAGS := -s -w
         install-service uninstall-service clean
 
 help:
-	@echo "Targets disponíveis:"
-	@echo "  make backend-build       Compila o backend otimizado em $(DIST_DIR)/$(APP_NAME)"
-	@echo "  make backend-build-all   Compila binários Linux para amd64 e arm64 em $(DIST_DIR)/"
-	@echo "  make backend-run         Executa o backend em modo de desenvolvimento"
-	@echo "  make backend-vet         Executa go vet no backend"
-	@echo "  make backend-test        Executa os testes Go do backend"
-	@echo "  make backend-tidy        Limpa dependências com go mod tidy"
-	@echo "  make frontend-deps       Baixa dependências do Flutter (flutter pub get)"
-	@echo "  make frontend-analyze    Executa análise estática do Flutter"
-	@echo "  make frontend-test       Executa os testes do Flutter"
-	@echo "  make frontend-apk        Compila APKs de release por ABI (Android)"
-	@echo "  make frontend-web        Compila a versão Web do Flutter"
-	@echo "  make install-service     Instala binário e serviço systemd (requer root/sudo)"
-	@echo "  make uninstall-service   Remove binário e serviço systemd (requer root/sudo)"
-	@echo "  make clean               Remove artefatos gerados em $(DIST_DIR)/"
+	@echo "Available targets:"
+	@echo "  make backend-build       Build optimized backend binary at $(DIST_DIR)/$(APP_NAME)"
+	@echo "  make backend-build-all   Cross-compile Linux binaries (amd64 and arm64) into $(DIST_DIR)/"
+	@echo "  make backend-run         Run backend in development mode"
+	@echo "  make backend-vet         Run go vet on backend"
+	@echo "  make backend-test        Run backend Go tests"
+	@echo "  make backend-tidy        Tidy Go dependencies"
+	@echo "  make frontend-deps       Fetch Flutter dependencies (flutter pub get)"
+	@echo "  make frontend-analyze    Run Flutter static analysis"
+	@echo "  make frontend-test       Run Flutter tests"
+	@echo "  make frontend-apk        Build release APKs split per ABI (Android)"
+	@echo "  make frontend-web        Build Flutter Web release bundle"
+	@echo "  make install-service     Install binary and systemd service (requires root/sudo)"
+	@echo "  make uninstall-service   Remove binary and systemd service (requires root/sudo)"
+	@echo "  make clean               Remove generated artifacts in $(DIST_DIR)/"
 
 backend-build:
 	@mkdir -p $(DIST_DIR)

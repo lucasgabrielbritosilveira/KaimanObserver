@@ -87,11 +87,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Kaiman Observer'), findsOneWidget);
-    expect(find.text('Nenhum computador cadastrado'), findsOneWidget);
+    expect(find.text('No computers added yet'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    expect(find.text('Adicionar computador'), findsOneWidget);
+    expect(find.text('Add computer'), findsOneWidget);
   });
 }

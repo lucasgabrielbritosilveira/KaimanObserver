@@ -70,7 +70,7 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
     setState(() {
       _testing = false;
       _testSuccess = success;
-      _testMessage = success ? 'Conexão estabelecida.' : 'Não foi possível conectar ao computador.';
+      _testMessage = success ? 'Connection established.' : 'Could not connect to the computer.';
     });
   }
 
@@ -94,20 +94,20 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
-        title: Text(editing ? 'Configurar computador' : 'Adicionar computador'),
+        title: Text(editing ? 'Configure computer' : 'Add computer'),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
           children: [
-            _field('Nome', _name, 'Ex.: Desktop', _required),
+            _field('Name', _name, 'e.g. Desktop', _required),
             const SizedBox(height: 18),
-            _field('Endereço IP', _ip, 'Ex.: 192.168.1.20', _required),
+            _field('IP address', _ip, 'e.g. 192.168.1.20', _required),
             const SizedBox(height: 18),
-            _field('Porta', _port, 'Ex.: 8080', (value) {
+            _field('Port', _port, 'e.g. 8080', (value) {
               final port = int.tryParse(value ?? '');
-              if (port == null || port < 1 || port > 65535) return 'Informe uma porta entre 1 e 65535';
+              if (port == null || port < 1 || port > 65535) return 'Enter a port between 1 and 65535';
               return null;
             }, keyboardType: TextInputType.number),
             const SizedBox(height: 22),
@@ -117,9 +117,9 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Monitoramento habilitado', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Text('Monitoring enabled', style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
-                      Text('O computador será verificado periodicamente para coletar os dados.', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      Text('The computer will be checked periodically to collect system data.', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ],
                   ),
                 ),
@@ -134,7 +134,7 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
                 icon: _testing
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.wifi_find),
-                label: Text(_testing ? 'Testando...' : 'Testar conexão'),
+                label: Text(_testing ? 'Testing...' : 'Test connection'),
               ),
             ),
             if (_testMessage != null) ...[
@@ -144,7 +144,7 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
             const SizedBox(height: 10),
             SizedBox(
               height: 48,
-              child: OutlinedButton(onPressed: _save, child: Text(editing ? 'Salvar alterações' : 'Salvar')),
+              child: OutlinedButton(onPressed: _save, child: Text(editing ? 'Save changes' : 'Save')),
             ),
           ],
         ),
@@ -167,5 +167,5 @@ class _ComputerFormScreenState extends State<ComputerFormScreen> {
     );
   }
 
-  String? _required(String? value) => value == null || value.trim().isEmpty ? 'Campo obrigatório' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty ? 'Required field' : null;
 }

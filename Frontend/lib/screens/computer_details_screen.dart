@@ -37,16 +37,16 @@ class ComputerDetailsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Remover computador'),
-        content: Text('Deseja remover "${computer.name}" da lista?'),
+        title: const Text('Remove computer'),
+        content: Text('Remove "${computer.name}" from the list?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remover'),
+            child: const Text('Remove'),
           ),
         ],
       ),
@@ -79,8 +79,8 @@ class ComputerDetailsScreen extends StatelessWidget {
                   }
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Editar computador')),
-                  PopupMenuItem(value: 'delete', child: Text('Remover computador')),
+                  PopupMenuItem(value: 'edit', child: Text('Edit computer')),
+                  PopupMenuItem(value: 'delete', child: Text('Remove computer')),
                 ],
               ),
             ],
@@ -113,17 +113,17 @@ class ComputerDetailsScreen extends StatelessWidget {
         title: 'CPU',
         gauge: StatGauge(value: stats.cpuUsage, label: 'CPU', size: 82),
         metrics: [
-          _Metric('Temperatura', _temperature(stats.cpuTemperature)),
-          _Metric('Uso atual', '${(stats.cpuUsage * 100).round()}%'),
+          _Metric('Temperature', _temperature(stats.cpuTemperature)),
+          _Metric('Current usage', '${(stats.cpuUsage * 100).round()}%'),
         ],
       ),
       const SizedBox(height: 10),
       _ModuleCard(
         icon: Icons.memory,
-        title: 'Memória RAM',
+        title: 'RAM',
         gauge: StatGauge(value: stats.ramFraction, label: 'RAM', size: 82),
         metrics: [
-          _Metric('Em uso', '${stats.ramUsed.toStringAsFixed(1)} GiB'),
+          _Metric('Used', '${stats.ramUsed.toStringAsFixed(1)} GiB'),
           _Metric('Total', '${stats.ramTotal.toStringAsFixed(1)} GiB'),
         ],
       ),
@@ -133,7 +133,7 @@ class ComputerDetailsScreen extends StatelessWidget {
         title: 'GPU',
         gauge: StatGauge(value: stats.gpuUsage, label: 'VRAM', size: 82),
         metrics: [
-          _Metric('Temperatura', '${stats.gpuTemperature.toStringAsFixed(1)}°C'),
+          _Metric('Temperature', '${stats.gpuTemperature.toStringAsFixed(1)}°C'),
           _Metric(
             'Power',
             stats.gpuPower == null ? '--' : '${stats.gpuPower!.toStringAsFixed(1)} W',
@@ -170,7 +170,7 @@ class _ComputerHeader extends StatelessWidget {
     final label = online
         ? 'Online'
         : connecting
-            ? 'Conectando...'
+            ? 'Connecting...'
             : 'Offline';
 
     return Card(
@@ -329,14 +329,14 @@ class _OfflinePanel extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             const Text(
-              'Computador offline',
+              'Computer offline',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               connecting
-                  ? 'Verificando a conexão...'
-                  : 'O computador não respondeu à última tentativa.',
+                  ? 'Checking connection...'
+                  : 'The computer did not respond to the last attempt.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -344,7 +344,7 @@ class _OfflinePanel extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Possíveis causas',
+                'Possible causes',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.primary,
@@ -357,9 +357,9 @@ class _OfflinePanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('• O computador está desligado'),
-                  Text('• A rede está indisponível'),
-                  Text('• Endereço IP ou porta incorretos'),
+                  Text('• The computer is powered off'),
+                  Text('• The network is unavailable'),
+                  Text('• Incorrect IP address or port'),
                 ],
               ),
             ),
@@ -369,7 +369,7 @@ class _OfflinePanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: connecting ? null : service.retry,
                 icon: const Icon(Icons.refresh),
-                label: Text(connecting ? 'Verificando...' : 'Tentar novamente'),
+                label: Text(connecting ? 'Checking...' : 'Try again'),
               ),
             ),
           ],

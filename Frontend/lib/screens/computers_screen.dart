@@ -119,7 +119,7 @@ class _ComputersScreenState extends State<ComputersScreen> {
         actions: [
           PopupMenuButton<String>(
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'refresh', child: Text('Atualizar conexões')),
+              PopupMenuItem(value: 'refresh', child: Text('Refresh connections')),
             ],
             onSelected: (value) {
               if (value == 'refresh') {
@@ -158,13 +158,13 @@ class _ComputersScreenState extends State<ComputersScreen> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Nenhum computador cadastrado',
+                'No computers added yet',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text(
-                'Toque no botão + para adicionar um PC Linux rodando o backend na rede local.',
+                'Tap the + button to add a Linux PC running the backend on your local network.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,

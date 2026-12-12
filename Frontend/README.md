@@ -1,12 +1,12 @@
 # Kaiman Observer — Frontend (Flutter)
 
-Aplicativo cliente em Flutter do **Kaiman Observer**. Consulte o [README principal](../README.md) para a documentação completa do projeto.
+Flutter client application for **Kaiman Observer**. See the [root README](../README.md) for full project documentation.
 
-## Comandos úteis
+## Common commands
 
 ```bash
 flutter pub get
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
 ```

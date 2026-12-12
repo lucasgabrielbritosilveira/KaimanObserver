@@ -133,7 +133,7 @@ class _OfflineContent extends StatelessWidget {
           child: _Header(computer: computer, online: false, connecting: connecting),
         ),
         IconButton(
-          tooltip: 'Tentar novamente',
+          tooltip: 'Try again',
           onPressed: connecting ? null : service.retry,
           icon: const Icon(Icons.refresh),
         ),
@@ -156,7 +156,7 @@ class _Header extends StatelessWidget {
         : connecting
             ? const Color(0xFF9A6A16)
             : Theme.of(context).colorScheme.outline;
-    final status = online ? 'Online' : connecting ? 'Conectando...' : 'Offline';
+    final status = online ? 'Online' : connecting ? 'Connecting...' : 'Offline';
 
     return Row(
       children: [

@@ -78,7 +78,7 @@ class WebSocketService extends ChangeNotifier {
     try {
       final decoded = jsonDecode(message.toString());
       if (decoded is! Map) {
-        throw const FormatException('JSON inválido');
+        throw const FormatException('Invalid JSON');
       }
 
       final stats = ComputerStats.fromJson(
@@ -94,8 +94,8 @@ class WebSocketService extends ChangeNotifier {
         _status = ComputerConnectionStatus.online;
       }
 
-      // Importante: uma mensagem nova não altera o status.
-      // Mesmo assim a UI precisa ser reconstruída em tempo real.
+      // A new message does not change the connection status,
+      // but the UI still needs to rebuild with updated metrics.
       notifyListeners();
     } catch (_) {
       _setStatus(ComputerConnectionStatus.offline);

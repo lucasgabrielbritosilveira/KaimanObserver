@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+      - "[0-9]*.[0-9]*"
 
 permissions:
   contents: write
@@ -98,6 +99,7 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           BUILD_NAME="${VERSION#v}"
+          BUILD_NAME="${BUILD_NAME#.}"
           flutter build apk --release --split-per-abi \
             --build-name="${BUILD_NAME}" \
             --build-number="${BUILD_NUMBER}"
